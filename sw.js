@@ -4,7 +4,8 @@
    حافظه می‌آیند. فایل‌های ثابت از حافظه می‌آیند و در پس‌زمینه به‌روز می‌شوند.
    ========================================================================== */
 
-var VERSION = 'v7.5.1';
+importScripts('./assets/js/release.js?v=7.6.0');
+var VERSION = 'v' + InvoiceRelease.version;
 var CACHE_PREFIX = 'sales-invoice-main-' + self.registration.scope + '-';
 var CACHE = CACHE_PREFIX + VERSION;
 
@@ -12,14 +13,15 @@ var SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './assets/css/app.css?v=7.5.1',
+  './assets/css/app.css?v=7.6.0',
   './assets/js/jalali.js',
   './assets/js/persian.js',
-  './assets/js/quick-entry.js?v=7.5.1',
-  './assets/js/app.js?v=7.5.1',
-  './assets/js/export.js?v=7.5.1',
-  './assets/js/pwa.js?v=7.5.1',
-  './assets/js/ui.js?v=7.5.1',
+  './assets/js/quick-entry.js?v=7.6.0',
+  './assets/js/app.js?v=7.6.0',
+  './assets/js/export.js?v=7.6.0',
+  './assets/js/release.js?v=7.6.0',
+  './assets/js/pwa.js?v=7.6.0',
+  './assets/js/ui.js?v=7.6.0',
   './assets/img/logo.svg',
   './assets/icons/icon.svg',
   './assets/icons/icon-192.png',
@@ -47,7 +49,7 @@ self.addEventListener('install', function (event) {
 self.addEventListener('message', function (event) {
   if (!event.data) return;
   if (event.data.type === 'GET_VERSION' && event.ports && event.ports[0]) {
-    event.ports[0].postMessage({ type: 'VERSION', version: VERSION });
+    event.ports[0].postMessage({ type: 'VERSION', version: VERSION, changes: InvoiceRelease.changes });
   }
   if (event.data.type === 'SKIP_WAITING') event.waitUntil(self.skipWaiting());
 });

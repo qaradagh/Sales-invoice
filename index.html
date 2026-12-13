@@ -17,7 +17,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <link rel="preload" href="assets/fonts/Vazirmatn-Regular.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="assets/fonts/Vazirmatn-Bold.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="assets/css/app.css?v=7.5.1" />
+  <link rel="stylesheet" href="assets/css/app.css?v=7.6.0" />
 </head>
 <body data-view="edit">
 
@@ -316,7 +316,12 @@
             <span>نمایش اطلاعات بانکی</span>
           </label>
         </div>
-      </section><section class="card app-settings" data-open="true"><h3 class="settings-title">محیط برنامه</h3><div class="settings-actions"><button type="button" class="menu-action" id="btnTheme" aria-label="تغییر تم"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18Z" fill="currentColor" stroke="none"/></svg><span class="btn__label">حالت روشن / تیره</span></button><button type="button" class="menu-action" id="btnInstall" aria-label="نصب برنامه"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg><span class="btn__label">نصب برنامه</span></button></div></section></div>
+      </section><section class="card app-settings" data-open="true"><h3 class="settings-title">محیط برنامه</h3><div class="settings-actions">
+        <button type="button" class="menu-action" id="btnReleaseNotes">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2"/></svg>
+          <span class="btn__label">تغییرات نسخه و بررسی به‌روزرسانی</span>
+        </button>
+        <button type="button" class="menu-action" id="btnTheme" aria-label="تغییر تم"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18Z" fill="currentColor" stroke="none"/></svg><span class="btn__label">حالت روشن / تیره</span></button><button type="button" class="menu-action" id="btnInstall" aria-label="نصب برنامه"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg><span class="btn__label">نصب برنامه</span></button></div></section></div>
 
 
       <div class="editor-total"><span>مبلغ قابل پرداخت</span><strong id="editorPayable">۰ ریال</strong></div><p class="panel__note" id="saveStatus" role="status">ذخیره خودکار روی این دستگاه</p>
@@ -554,10 +559,11 @@
 
 <script src="assets/js/jalali.js"></script>
 <script src="assets/js/persian.js"></script>
-<script src="assets/js/quick-entry.js?v=7.5.1"></script>
-<script src="assets/js/app.js?v=7.5.1"></script>
-<script src="assets/js/export.js?v=7.5.1"></script>
-<script src="assets/js/pwa.js?v=7.5.1"></script>
-<script src="assets/js/ui.js?v=7.5.1"></script>
+<script src="assets/js/quick-entry.js?v=7.6.0"></script>
+<script src="assets/js/app.js?v=7.6.0"></script>
+<script src="assets/js/export.js?v=7.6.0"></script>
+<script src="assets/js/release.js?v=7.6.0"></script>
+<script src="assets/js/pwa.js?v=7.6.0"></script>
+<script src="assets/js/ui.js?v=7.6.0"></script>
 </body>
 </html>

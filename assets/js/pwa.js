@@ -6,7 +6,7 @@
 
   /* ───────────────── اطلاع از نسخه تازه و به‌روزرسانی اختیاری ───────────────── */
 
-  var APP_VERSION = '7.5.1';
+  var APP_VERSION = InvoiceRelease.version;
   var SEEN_VERSION_KEY = 'shilan-invoice-app-version';
   var DISMISSED_VERSION_KEY = 'shilan-invoice-update-dismissed-version';
   var QUICK_DRAFT_KEY = 'shilan-invoice-update-quick-draft';
@@ -60,6 +60,7 @@
     }
   }
   function closeNotice() {
+    if (noticeState.mode === 'loaded') acknowledgeUrl(noticeState.version);
     rememberChoice();
     if (notice) notice.hidden = true;
   }
@@ -82,8 +83,9 @@
     // هیچ داده خارجی در این نشانه‌گذاری قرار نمی‌گیرد؛ نسخه با textContent نمایش داده می‌شود.
     notice.innerHTML = '<h2 id="updateNoticeTitle" class="update-notice__title"></h2>' +
       '<p id="updateNoticeMessage" class="update-notice__message" aria-live="polite"></p>' +
+      '<ul id="updateChanges" class="update-notice__changes"></ul>' +
       '<label class="update-notice__suppress"><input id="updateNoticeSuppress" type="checkbox">' +
-      '<span>دیگر این پیام را نمایش نده</span></label>' +
+      '<span>پیام این نسخه را دوباره نشان نده</span></label>' +
       '<div class="update-notice__actions"><button id="btnApplyUpdate" class="btn btn--primary" type="button"></button>' +
       '<button id="btnDismissUpdate" class="btn btn--ghost" type="button">بعدا</button></div>';
     document.body.appendChild(notice);
@@ -93,35 +95,47 @@
   }
   function renderNotice() {
     var loaded = noticeState.mode === 'loaded';
-    document.getElementById('updateNoticeTitle').textContent = loaded ? 'نسخه تازه برنامه آماده است' : 'نسخه جدید در دسترس است';
+    var list = document.getElementById('updateChanges');
+    list.textContent = '';
+    noticeState.changes.forEach(function (item) {
+      var li = document.createElement('li');
+      li.textContent = item;
+      list.appendChild(li);
+    });
+    list.hidden = !noticeState.changes.length;
+    document.getElementById('btnDismissUpdate').hidden = loaded;
+    document.getElementById('updateNoticeTitle').textContent = loaded ? 'چه چیزهایی تغییر کرده؟' : 'نسخه جدید در دسترس است';
     document.getElementById('updateNoticeMessage').textContent = loaded
-      ? 'برنامه اکنون با نسخه ' + displayVersion(noticeState.version) + ' باز شده است.'
-      : 'نسخه ' + displayVersion(noticeState.version) + ' آماده است. پیش از نوسازی، فاکتور جاری ذخیره می‌شود.';
+      ? 'نسخه ' + displayVersion(noticeState.version) + ' روی این دستگاه فعال است.'
+      : 'نسخه ' + displayVersion(noticeState.version) + ' آماده است. قبل از به‌روزرسانی، فاکتور و متن ثبت سریع ذخیره می‌شوند.';
     var action = document.getElementById('btnApplyUpdate');
     action.textContent = loaded ? 'ادامه' : 'به‌روزرسانی';
     action.disabled = false;
     notice.hidden = false;
   }
-  function showNotice(target, worker, mode) {
-    target = version(target);
-    if (!target || newer(APP_VERSION, target)) return;
-    if (noticeState && noticeState.version === target && notice && !notice.hidden) {
-      if ((mode !== 'loaded' && noticeState.mode === 'loaded') || (mode === 'active' && noticeState.mode === 'waiting')) {
-        noticeState = { version: target, worker: worker, mode: mode };
-        renderNotice();
-      }
-      return;
-    }
-    if (suppressed(target) || shownVersions[target]) return;
+  function showNotice(release, worker, mode, manual) {
+    var target = version(release.version);
+    if (!target || newer(APP_VERSION, target) || requestedUpdate) return;
+    if (mode !== 'loaded' && target === APP_VERSION) return;
+    var visible = notice && !notice.hidden;
+    if (visible && newer(noticeState.version, target)) return;
+    var activating = visible && noticeState.version === target &&
+      noticeState.mode === 'waiting' && mode === 'active';
+    if (!manual && !activating && (suppressed(target) || shownVersions[target])) return;
     shownVersions[target] = true;
     if (!notice) createNotice();
-    noticeState = { version: target, worker: worker, mode: mode };
-    document.getElementById('updateNoticeSuppress').checked = false;
+    noticeState = {
+      version: target, worker: worker, mode: mode,
+      changes: Array.isArray(release.changes) ? release.changes.filter(function (s) {
+        return typeof s === 'string';
+      }) : []
+    };
+    document.getElementById('updateNoticeSuppress').checked = !!suppressed(target);
     renderNotice();
   }
-  function workerVersion(worker) {
+  function workerRelease(worker) {
     return new Promise(function (resolve) {
-      if (!worker || typeof MessageChannel === 'undefined') { resolve(''); return; }
+      if (!worker || typeof MessageChannel === 'undefined') { resolve({}); return; }
       var channel = new MessageChannel();
       var done = false;
       var timeout = setTimeout(function () { finish(''); }, 2500);
@@ -131,21 +145,21 @@
         clearTimeout(timeout);
         channel.port1.close();
         channel.port2.close();
-        resolve(version(value));
+        resolve(value || {});
       }
       channel.port1.onmessage = function (event) {
-        finish(event.data && event.data.type === 'VERSION' ? event.data.version : '');
+        finish(event.data && event.data.type === 'VERSION' ? event.data : null);
       };
       try { worker.postMessage({ type: 'GET_VERSION' }, [channel.port2]); }
       catch (e) { finish(''); }
     });
   }
-  function checkWaiting(registration) {
+  function checkWaiting(registration, manual) {
     var waiting = registration && registration.waiting;
     if (!waiting) return Promise.resolve();
-    return workerVersion(waiting).then(function (target) {
+    return workerRelease(waiting).then(function (release) {
       // پاسخ نسخه باید متعلق به همان ورکر منتظر باشد، نه نسخه در حال اجرای صفحه.
-      if (registration.waiting === waiting && waiting.state !== 'redundant') showNotice(target, waiting, 'waiting');
+      if (registration.waiting === waiting && waiting.state !== 'redundant') showNotice(release, waiting, 'waiting', manual);
     });
   }
   function saveBeforeUpdate() {
@@ -179,7 +193,7 @@
   }
   function applyUpdate() {
     if (!noticeState || refreshing || requestedUpdate) return;
-    if (noticeState.mode === 'loaded') { acknowledgeUrl(noticeState.version); closeNotice(); return; }
+    if (noticeState.mode === 'loaded') { closeNotice(); return; }
     if (!saveBeforeUpdate()) {
       updateFailed('ذخیره فاکتور کامل نشد. ابتدا از منوی فایل، فایل فاکتور را ذخیره کنید؛ صفحه نوسازی نشد.');
       return;
@@ -202,13 +216,18 @@
     try { waiting.postMessage({ type: 'SKIP_WAITING' }); }
     catch (e) { updateFailed('شروع به‌روزرسانی ممکن نشد. دوباره تلاش کنید.'); }
   }
-  function checkForUpdates(force) {
+  function checkForUpdates(force, manual) {
     if (!registrationRef) return;
-    checkWaiting(registrationRef);
+    checkWaiting(registrationRef, manual);
+    if (manual) {
+      workerRelease(registrationRef.active).then(function (release) {
+        showNotice(release, null, 'active', true);
+      });
+    }
     if (!force && Date.now() - lastCheck < 60000) return;
     lastCheck = Date.now();
     if (navigator.onLine === false) return;
-    registrationRef.update().then(function () { checkWaiting(registrationRef); }).catch(function () { /* آفلاین: نسخه موجود حفظ می‌شود */ });
+    registrationRef.update().then(function () { checkWaiting(registrationRef, manual); }).catch(function () { /* آفلاین: نسخه موجود حفظ می‌شود */ });
   }
   function startUpdates() {
     var label = document.getElementById('appVersion');
@@ -224,7 +243,16 @@
       var quick = document.getElementById('quickEntryText');
       if (quickDraft && quick) { quick.value = quickDraft; sessionStorage.removeItem(QUICK_DRAFT_KEY); }
     } catch (e) { /* ذخیره نشست اختیاری است */ }
-    if (justApplied !== APP_VERSION && (newer(APP_VERSION, prior) || newer(APP_VERSION, requested))) showNotice(APP_VERSION, null, 'loaded');
+    // پس از نوسازی از یک نسخه قدیمی نیز تغییرات را یک بار نشان بده.
+    var upgraded = justApplied === APP_VERSION || newer(APP_VERSION, prior) ||
+      (!prior && (newer(APP_VERSION, requested) || stored('shilan-invoice-v1')));
+    if (upgraded) showNotice(InvoiceRelease, null, 'loaded');
+    if (newer(APP_VERSION, requested)) acknowledgeUrl(APP_VERSION);
+    var notesButton = document.getElementById('btnReleaseNotes');
+    if (notesButton) notesButton.addEventListener('click', function () {
+      showNotice(InvoiceRelease, null, 'loaded', true);
+      checkForUpdates(true, true);
+    });
     // اگر یک برگه قدیمی هنوز باز است، شماره نسخه جدیدتر را به عقب برنگردانید.
     if (!prior || !newer(prior, APP_VERSION)) remember(SEEN_VERSION_KEY, APP_VERSION);
 
@@ -245,12 +273,15 @@
     navigator.serviceWorker.addEventListener('controllerchange', function () {
       if (requestedUpdate) { reloadSaved(); return; }
       // فعال‌سازی در برگه دیگر یا نخستین نصب نباید پیش‌نویس این برگه را ببندد.
-      workerVersion(navigator.serviceWorker.controller).then(function (target) {
-        if (newer(target, APP_VERSION)) showNotice(target, null, 'active');
+      workerRelease(navigator.serviceWorker.controller).then(function (release) {
+        showNotice(release, null, 'active');
       });
     });
     window.addEventListener('focus', function () { checkForUpdates(false); });
     window.addEventListener('online', function () { checkForUpdates(true); });
+    window.setInterval(function () {
+      if (document.visibilityState === 'visible') checkForUpdates(false);
+    }, 15 * 60 * 1000);
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'visible') checkForUpdates(false);
     });

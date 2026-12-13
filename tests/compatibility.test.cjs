@@ -22,6 +22,7 @@ function worker(overrides = {}) {
     fetch: async () => { throw new Error('offline'); },
     ...overrides
   };
+  context.importScripts = url => vm.runInNewContext(fs.readFileSync(path.join(root, url.split('?')[0]), 'utf8'), context);
   vm.runInNewContext(fs.readFileSync(path.join(root, 'sw.js'), 'utf8'), context);
   return { context, events, deleted, opened };
 }
