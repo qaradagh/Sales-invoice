@@ -175,17 +175,23 @@ html[data-theme="dark"] .preview { background: #0d1510; border-color: var(--line
 
 /* Original invoice template, preserved from the initial release. */
 /* موقعیت‌دهی فیزیکی است تا با transform-origin هم‌راستا بماند */
-.sheet {
-  /* برگه فاکتور همیشه روشن است، حتی وقتی سایت یا سیستم‌عامل تم تیره دارد */
-  color-scheme: only light;
-  forced-color-adjust: none;
+.sheets {
   position: absolute;
   top: 0;
   right: 0;
   width: 210mm;
-  min-height: 297mm;
   transform: scale(var(--scale, 1));
   transform-origin: top right;
+}
+.sheets > .sheet + .sheet { margin-top: 20px; }
+
+.sheet {
+  /* برگه فاکتور همیشه روشن است، حتی وقتی سایت یا سیستم‌عامل تم تیره دارد */
+  color-scheme: only light;
+  forced-color-adjust: none;
+  position: relative;
+  width: 210mm;
+  min-height: 297mm;
   background: #fff;
   color: #16211b;
   border-radius: 10px;
@@ -457,6 +463,36 @@ html[data-theme="dark"] .preview { background: #0d1510; border-color: var(--line
 
 .sheet { font-size: 15px; }
 
+/* قرارداد فروش و اقرار به بدهی */
+#contractFields { display: grid; gap: 12px; }
+#contractFields p { margin: 0; }
+.contract-subtitle { margin-top: 2mm; font-size: 9pt; font-weight: 700; }
+.contract-heading, .contract h3 { margin: 4mm 0 2mm; font-size: 10.5pt; color: #00652e; }
+.with-contract .sheet__parties, .with-contract .itable { margin-top: 0; }
+.with-contract .party__line:not([data-row="seller.address"]):not([data-row="seller.regNo"]) { display: block !important; }
+.with-contract .party__line [data-out]:empty::after { content: '........................................'; }
+.with-contract .trow { padding: 2mm 3mm; gap: 1mm; }
+.with-contract .trow--grand, .with-contract .trow--grand .trow__value { font-size: 10pt; }
+.paymentbox { font-size: 9pt; padding: 2mm 3.5mm; border: 1px solid #dceccf; border-radius: 3mm; }
+.paymentbox div { display: flex; justify-content: space-between; line-height: 2; }
+.contract { font-size: 10pt; line-height: 1.8; overflow-wrap: anywhere; }
+.contract__header { padding-bottom: 3mm; border-bottom: 1px solid #dceccf; }
+.contract__header h2 { margin: 0 0 1mm; font-size: 14pt; color: #12351f; }
+.contract__header div { font-size: 9pt; color: #4a5852; }
+.contract__summary, .contract__signatures { display: grid; grid-template-columns: 1fr 1fr; }
+.contract__summary { padding: 3mm 4mm; margin-top: 3mm; gap: 1mm 5mm; background: #f2f7f0; border-radius: 3mm; font-size: 9pt; }
+.contract__summary div { display: flex; justify-content: space-between; gap: 2mm; }
+.contract__terms { font-size: 10.5pt; margin: 0; padding-inline-start: 6mm; list-style-type: persian; }
+.contract__terms li { margin-bottom: 1.4mm; text-align: justify; break-inside: avoid; }
+.contract__terms li::marker { color: #00652e; font-weight: 800; }
+.contract__approval { margin-top: auto; break-inside: avoid; }
+.contract__approval p { margin: 0; }
+.contract__signatures { margin: 3mm 0; gap: 2mm; font-size: 9pt; }
+.contract__signatures div { border: 1px solid #c6d6c9; border-radius: 2mm; padding: 2mm 3mm; min-height: 20mm; }
+.contract__signatures div:nth-child(-n+2) { min-height: 30mm; }
+.contract__signatures span { float: left; width: 24mm; text-align: center; border-right: 1px dashed #c6d6c9; height: 18mm; }
+.contract__copies { color: #4a5852; font-size: 8.5pt; }
+
 /* پیام نسخه جدید خارج از برگه چاپ قرار دارد. */
 .update-notice {
   position: fixed;
@@ -724,6 +760,9 @@ html[data-theme="dark"] .modal__lead b { color: var(--brand-3); }
   }
 
   .preview__stage { width: auto; height: auto; margin: 0; }
+  .sheets { position: static; transform: none; width: auto; }
+  .sheets > .sheet + .sheet { break-before: page; margin-top: 0; }
+  .sheet__bottom, .sheet__sign { break-inside: avoid; }
 
   /* عرض ثابت و مطلق است، نه ۱۰۰٪. با عرض نسبی، مرورگرهای موبایل صفحه را با
      پهنای viewport گوشی (حدود ۳۹۰ پیکسل) چیدمان می‌کنند و بعد برای رسیدن به

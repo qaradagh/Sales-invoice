@@ -47,7 +47,7 @@
     if (cache.styles) return Promise.resolve(cache.styles);
 
     return Promise.all([
-      fetch('assets/css/app.css?v=7.3.0').then(function (r) { return r.text(); }),
+      fetch('assets/css/app.css?v=7.4.0').then(function (r) { return r.text(); }),
       Promise.all(FONTS.map(function (f) { return fetchDataUri(f[0]); }))
     ]).then(function (res) {
       var css = res[0].replace(/@font-face\s*\{[^}]*\}/g, '');
@@ -96,32 +96,35 @@
   }
 
   /** نسخه‌ای از برگه که برای تصویر خروجی آماده شده است */
-  function cloneSheet(logoUri) {
-    var source = document.getElementById('sheet');
-    var clone = source.cloneNode(true);
+  function cloneSheets(logoUri) {
+    // اندازه‌گیری مستقل از زوم و از پیش‌نمایش مخفی در حالت ویرایش موبایل
+    var stack = document.createElement('div');
+    stack.style.cssText = 'position:fixed;top:0;left:0;visibility:hidden;width:' + A4_W + 'px';
+    document.body.appendChild(stack);
+    var height = 0;
+    try {
+      document.querySelectorAll('#sheets > .sheet:not([hidden])').forEach(function (source) {
+        var clone = source.cloneNode(true);
+        clone.style.cssText = 'margin:0;border-radius:0;box-shadow:none;width:100%;min-height:' + A4_H + 'px';
+        clone.removeAttribute('id');
+        clone.querySelectorAll('img').forEach(function (img) { img.setAttribute('src', logoUri); });
+        stack.appendChild(clone);
 
-    clone.style.position = 'static';
-    clone.style.transform = 'none';
-    clone.style.margin = '0';
-    clone.style.borderRadius = '0';
-    clone.style.boxShadow = 'none';
-    clone.style.width = A4_W + 'px';
-    clone.style.minHeight = A4_H + 'px';
-    clone.removeAttribute('id');
-
-    Array.prototype.forEach.call(clone.querySelectorAll('img'), function (img) {
-      img.setAttribute('src', logoUri);
-    });
-
-    return {
-      markup: new XMLSerializer().serializeToString(clone),
-      height: Math.max(A4_H, Math.ceil(source.offsetHeight))
-    };
+        // شروع هر برگه روی مرز A4، حتی اگر جدول کالا چند صفحه شود
+        var pages = Math.ceil(clone.offsetHeight / A4_H);
+        clone.style.marginBottom = (pages * A4_H - clone.offsetHeight) + 'px';
+        height += pages * A4_H;
+      });
+      stack.removeAttribute('style');
+      return { markup: new XMLSerializer().serializeToString(stack), height: height };
+    } finally {
+      stack.remove();
+    }
   }
 
   function renderCanvas() {
-    return Promise.all([loadStyles(), loadLogo()]).then(function (res) {
-      var sheet = cloneSheet(res[1]);
+    return Promise.all([loadStyles(), loadLogo(), document.fonts && document.fonts.ready]).then(function (res) {
+      var sheet = cloneSheets(res[1]);
       var svg = buildSvg(res[0], sheet.markup, A4_W, sheet.height);
       var url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 
@@ -173,8 +176,8 @@
 
   /** یک PDF کمینه که تصویر JPEG را در قطع A4 جای می‌دهد */
   function buildPdf(jpeg, imgW, imgH) {
-    var drawH = PT_W * imgH / imgW;
-    var pageCount = Math.max(1, Math.ceil((drawH - 0.5) / PT_H));
+    var pageCount = Math.max(1, Math.round(imgH / (A4_H * SCALE)));
+    var drawH = PT_H * pageCount;
 
     var encoder = new TextEncoder();
     var chunks = [];
@@ -266,7 +269,7 @@
   var busy = false;
 
   function withBusy(button, task) {
-    if (busy) return;
+    if (busy || !window.Invoice.canExport()) return;
     busy = true;
 
     var exportTrigger = document.getElementById('exportTrigger');

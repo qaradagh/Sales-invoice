@@ -23,16 +23,19 @@
         phone: '',
         address: '',
         regNo: '3628',
+        nationalId: '',
         iban: 'IR520190000000119715069004',
         account: '0119715069004',
         bank: 'بانک صادرات ایران'
       },
-      buyer: { name: '', address: '', phone: '', idType: 'economic', nationalId: '' },
+      buyer: { name: '', address: '', phone: '', idType: 'national', nationalId: '' },
+      contract: { enabled: true, payment: '' },
       invoice: {
         number: '1',
         currency: 'ریال',
         date: { y: today.jy, m: today.jm, d: today.jd },
-        loadingDate: { y: '', m: '', d: '' }
+        loadingDate: { y: '', m: '', d: '' },
+        dueDate: { y: '', m: '', d: '' }
       },
       footer: { text: DEFAULT_FOOTER_TEXT },
       items: [{ desc: 'خوراک تخمیری', qty: '', price: '' }],
@@ -86,6 +89,12 @@
   /** نام و تلفن نسخه قبلی به یک نوشته تبدیل می‌شوند؛ متن سفارشی حفظ می‌شود. */
   function restoreState(incoming) {
     var restored = merge(defaultState(), incoming);
+    // بازچاپ فاکتورهای قدیمی نباید تعهد جدیدی به آن‌ها اضافه کند.
+    if (incoming && !incoming.contract) {
+      restored.contract.enabled = false;
+      if (!incoming.buyer || !incoming.buyer.idType) restored.buyer.idType = 'economic';
+    }
+    if (['نقدی', 'نسیه', 'اقساطی'].indexOf(restored.contract.payment) < 0) restored.contract.payment = '';
     var footer = incoming && incoming.footer;
     if (footer && typeof footer.text === 'string') return restored;
 
@@ -130,11 +139,13 @@
 
     var prevBalance = Fa.parseNum(state.totals.prevBalance);
     var paid = Fa.parseNum(state.totals.paid);
-    var payable = afterDiscount + vat + shipping + prevBalance - paid;
+    var invoiceTotal = afterDiscount + vat + shipping;
+    var payable = invoiceTotal + prevBalance - paid;
 
     return {
       lines: lines,
       subtotal: subtotal,
+      invoiceTotal: invoiceTotal,
       discount: discount,
       discountType: discountType,
       discountValue: discountValue,
@@ -237,20 +248,43 @@
     toggleRow(path, !!raw);
   }
 
+  function renderContract(t) {
+    var enabled = state.contract.enabled;
+    $('#contractSheet').hidden = !enabled;
+    $('#contractFields').hidden = !enabled;
+    $$('[data-contract]').forEach(function (el) { el.hidden = !enabled; });
+    $('#sheet').classList.toggle('with-contract', enabled);
+    if (!enabled) return;
+
+    var due = dateText(state.invoice.dueDate, '#dueDateRow', true);
+    $('#dueHint').textContent = due === '—'
+      ? 'تاریخ سررسید ناقص یا نامعتبر است. تاریخ را اصلاح یا پاک کنید.'
+      : 'برای تکمیل دستی، تاریخ را خالی بگذارید.';
+    setOut('invoice.dueText', due || '........ / ........ / ........');
+    setOut('contract.buyer', String(state.buyer.name || '').trim() || '................................');
+    setOut('contract.payment', state.contract.payment || 'نقدی / نسیه / اقساطی');
+    setOut('contract.debt', Fa.formatMoney(Math.max(0, t.payable)) + ' ' + state.invoice.currency);
+  }
+
   function renderPreview() {
     var t = computeTotals();
     var cur = state.invoice.currency;
+    var contract = state.contract.enabled;
+    renderContract(t);
     setOut('invoice.currency', cur);
     $('#editorPayable').textContent = Fa.formatMoney(t.payable) + ' ' + cur;
 
-    ['seller.name', 'seller.tagline', 'seller.phone', 'seller.address', 'seller.regNo',
+    ['seller.name', 'seller.tagline', 'seller.phone', 'seller.address', 'seller.regNo', 'seller.nationalId',
       'seller.iban', 'seller.account', 'seller.bank',
       'buyer.address', 'buyer.phone', 'buyer.nationalId', 'footer.text'].forEach(bindText);
 
     $('.sheet__footline').style.display = String(state.footer.text || '').trim() ? '' : 'none';
 
-    setOut('buyer.name', String(state.buyer.name || '').trim() || 'خریدار محترم');
-    $('#outIdLabel').textContent = state.buyer.idType === 'national' ? 'کد ملی:' : 'کد اقتصادی:';
+    setOut('buyer.name', String(state.buyer.name || '').trim() || (contract ? '................................' : 'خریدار محترم'));
+    $('#outIdLabel').textContent = contract && !String(state.buyer.nationalId || '').trim() ? 'کد ملی / شناسه ملی:'
+      : state.buyer.idType === 'national' ? 'کد ملی:'
+      : state.buyer.idType === 'legal' ? 'شناسه ملی:'
+      : 'کد اقتصادی:';
     setOut('invoice.number', Fa.toFaDigits(String(state.invoice.number || '').trim() || '—'));
     setOut('invoice.dateText', dateText(state.invoice.date, '.date-row', false));
     var loadingDateText = dateText(state.invoice.loadingDate, '#loadingDateRow', true);
@@ -302,7 +336,9 @@
        (همین الان برای تخفیف، مالیات، هزینه حمل و نقل، مانده قبلی و پرداخت‌شده اعمال شده).
        برای افزودن یک ردیف مبلغی جدید با همین رفتار، کافیست مثل موارد زیر یک شرط `if (مقدار !== 0)` قبل از push اضافه شود. */
     var rows = [];
-    rows.push(money('جمع کل کالاها', t.subtotal, 'trow--sub'));
+    if (!contract || t.discount || t.vat || t.shipping) {
+      rows.push(money('جمع کل کالاها', t.subtotal, 'trow--sub'));
+    }
     if (t.discount > 0) {
       var dLabel = t.discountType === 'percent'
         ? 'تخفیف (' + Fa.toFaDigits(t.discountValue) + '٪)'
@@ -311,15 +347,22 @@
     }
     if (t.vat > 0) rows.push(money('مالیات بر ارزش افزوده (' + Fa.toFaDigits(t.vatPercent) + '٪)', t.vat));
     if (t.shipping !== 0) rows.push(money('هزینه حمل و نقل', t.shipping));
+    if (contract) rows.push(money('جمع کل مبلغ فاکتور', t.invoiceTotal));
     if (t.prevBalance !== 0) rows.push(money('مانده قبلی', t.prevBalance));
-    if (t.paid !== 0) rows.push(money('پرداخت شده', -t.paid, 'trow--minus'));
-    rows.push(money('قابل پرداخت', t.payable, 'trow--grand'));
+    if (contract) {
+      rows.push(money('مبلغ پرداخت‌شده', t.paid));
+      if (t.payable < 0) rows.push(money('بستانکاری خریدار', -t.payable));
+      rows.push(money('مانده بدهی خریدار', Math.max(0, t.payable), 'trow--grand'));
+    } else {
+      if (t.paid !== 0) rows.push(money('پرداخت شده', -t.paid, 'trow--minus'));
+      rows.push(money('قابل پرداخت', t.payable, 'trow--grand'));
+    }
 
     $('#outTotals').innerHTML = rows.join('');
 
     /* مبلغ به حروف */
     var wordsBox = $('#outWordsBox');
-    if (state.options.showWords && t.payable !== 0) {
+    if (state.options.showWords && (contract || t.payable !== 0)) {
       wordsBox.style.display = '';
       $('#outWords').textContent = Fa.numberToWords(t.payable) + ' ' + cur +
         (t.payable < 0 ? ' (بستانکار)' : '');
@@ -370,7 +413,13 @@
     return parts.length ? parts.join('_') : 'فاکتور';
   }
 
-  window.Invoice = { fileLabel: fileLabel, recordArchive: recordArchive, flushSave: flushSave };
+  function canExport() {
+    if (!state.contract.enabled || dateText(state.invoice.dueDate, '#dueDateRow', true) !== '—') return true;
+    alert('در «اطلاعات اصلی ← قرارداد و سررسید پرداخت» تاریخ سررسید را اصلاح یا برای تکمیل دستی پاک کنید.');
+    return false;
+  }
+
+  window.Invoice = { fileLabel: fileLabel, recordArchive: recordArchive, flushSave: flushSave, canExport: canExport };
 
   function money(label, value, cls) {
     return '<div class="trow ' + (cls || '') + '">' +
@@ -389,7 +438,7 @@
   /* ───────────────── مقیاس برگه A4 ───────────────── */
 
   var stage = $('#stage');
-  var sheet = $('#sheet');
+  var sheet = $('#sheets');
   var previewWrap = $('#previewWrap');
 
   function mmToPx(mm) {
@@ -449,7 +498,6 @@
     if (scale !== lastScale) {
       lastScale = scale;
       stage.style.setProperty('--scale', scale);
-      sheet.style.setProperty('--scale', scale);
     }
     if (height !== lastHeight) {
       lastHeight = height;
@@ -462,7 +510,7 @@
   var MONEY_PATHS = ['totals.prevBalance', 'totals.discountValue', 'totals.paid', 'totals.shippingValue'];
 
   function isDatePath(path) {
-    return /^invoice\.(date|loadingDate)\.(y|m|d)$/.test(path || '');
+    return /^invoice\.(date|loadingDate|dueDate)\.(y|m|d)$/.test(path || '');
   }
 
   function fillForm() {
@@ -605,6 +653,12 @@
     save();
   });
 
+  $('#btnClearDue').addEventListener('click', function () {
+    state.invoice.dueDate = { y: '', m: '', d: '' };
+    renderAll();
+    save();
+  });
+
   var quickEntryButton = $('#btnQuickEntry');
   if (quickEntryButton) quickEntryButton.addEventListener('click', function () {
     var status = $('#quickEntryStatus');
@@ -649,6 +703,7 @@
   });
 
   $('#btnPrint').addEventListener('click', function () {
+    if (!canExport()) return;
     recordArchive();
     window.print();
   });
@@ -1197,7 +1252,7 @@
   /* ───────────────── راه‌اندازی ───────────────── */
 
   function buildMonthSelect() {
-    ['#monthSelect', '#loadingMonthSelect'].forEach(function (selector) {
+    ['#monthSelect', '#loadingMonthSelect', '#dueMonthSelect'].forEach(function (selector) {
       var select = $(selector);
       if (!select) return;
       Jalali.MONTHS.forEach(function (name, i) {
@@ -1242,9 +1297,6 @@
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(updateScale);
     }
-    window.addEventListener('beforeprint', function () {
-      sheet.style.setProperty('--scale', '1');
-    });
     window.addEventListener('afterprint', updateScale);
   }
 

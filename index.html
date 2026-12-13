@@ -17,7 +17,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <link rel="preload" href="assets/fonts/Vazirmatn-Regular.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="assets/fonts/Vazirmatn-Bold.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="assets/css/app.css?v=7.3.0" />
+  <link rel="stylesheet" href="assets/css/app.css?v=7.4.0" />
 </head>
 <body data-view="edit">
 
@@ -126,15 +126,51 @@
             <input type="text" inputmode="tel" data-path="buyer.phone" placeholder="۰۹۱۲ ۰۰۰ ۰۰۰۰" />
           </label>
           <div class="field">
-            <span class="field__label">کد اقتصادی / ملی</span>
+            <span class="field__label">کد اقتصادی / کد ملی / شناسه ملی</span>
             <div class="split">
               <input type="text" inputmode="numeric" data-path="buyer.nationalId" placeholder="اختیاری" aria-label="شماره کد" />
               <select data-path="buyer.idType" class="split__unit" aria-label="نوع کد">
                 <option value="economic">کد اقتصادی</option>
                 <option value="national">کد ملی</option>
+                <option value="legal">شناسه ملی</option>
               </select>
             </div>
             <span class="field__hint">نوع کد را انتخاب کنید تا در فاکتور با همان عنوان چاپ شود</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" data-open="true">
+        <button type="button" class="card__head" aria-expanded="true" aria-controls="contract-body">
+          <span class="card__title">قرارداد و سررسید پرداخت</span>
+          <span class="card__chev" aria-hidden="true"></span>
+        </button>
+        <div class="card__body" id="contract-body">
+          <label class="switch">
+            <input type="checkbox" data-path="contract.enabled" />
+            <span>افزودن اقرارنامه دریافت کالا و تعهد پرداخت</span>
+          </label>
+          <div id="contractFields">
+            <p class="field__hint">صفحه دوم شامل شش بند تعهد، از جمله وجه التزام ۲۰ درصد از مانده بدهی به ازای هر ماه تأخیر است. این مبلغ به جمع فاکتور اضافه نمی‌شود.</p>
+            <label class="field">
+              <span class="field__label">نوع پرداخت</span>
+              <select data-path="contract.payment">
+                <option value="">انتخاب هنگام امضا</option>
+                <option>نقدی</option>
+                <option>نسیه</option>
+                <option>اقساطی</option>
+              </select>
+            </label>
+            <div class="field">
+              <span class="field__label">تاریخ سررسید پرداخت (شمسی)</span>
+              <div class="date-row" id="dueDateRow">
+                <input type="text" inputmode="numeric" data-path="invoice.dueDate.y" class="date-input" aria-label="سال سررسید" placeholder="سال" />
+                <select data-path="invoice.dueDate.m" id="dueMonthSelect" aria-label="ماه سررسید"><option value="">ماه</option></select>
+                <input type="text" inputmode="numeric" data-path="invoice.dueDate.d" class="date-input" aria-label="روز سررسید" placeholder="روز" />
+                <button type="button" class="btn btn--mini" id="btnClearDue">پاک کردن</button>
+              </div>
+              <span class="field__hint" id="dueHint">برای تکمیل دستی، تاریخ را خالی بگذارید.</span>
+            </div>
           </div>
         </div>
       </section></div>
@@ -217,6 +253,10 @@
             <textarea rows="2" data-path="seller.address"></textarea>
           </label>
           <label class="field">
+            <span class="field__label">کد ملی / شناسه ملی فروشنده</span>
+            <input type="text" inputmode="numeric" data-path="seller.nationalId" />
+          </label>
+          <label class="field">
             <span class="field__label">شماره شبا</span>
             <input type="text" data-path="seller.iban" />
           </label>
@@ -254,7 +294,7 @@
           </label>
           <label class="switch">
             <input type="checkbox" data-path="options.showStamp" />
-            <span>نمایش کادر مهر و امضا</span>
+            <span>نمایش کادر مهر و امضای صفحه اول</span>
           </label>
           <label class="switch">
             <input type="checkbox" data-path="options.showReceiver" />
@@ -275,11 +315,12 @@
   </aside>
 
   <!-- ───────────────── پیش‌نمایش فاکتور ───────────────── -->
-  <div class="preview" id="previewWrap"><div class="preview-toolbar no-print"><div><strong>پیش‌نمایش</strong><span class="paper-badge">A4</span></div><button type="button" class="btn btn--ghost btn--icon" id="btnZoom" title="اندازه پیش‌نمایش فاکتور" aria-label="اندازه پیش‌نمایش">
+  <div class="preview" id="previewWrap"><div class="preview-toolbar no-print"><div><strong>پیش‌نمایش</strong><span class="paper-badge">A4</span><strong data-contract>همراه اقرارنامه</strong></div><button type="button" class="btn btn--ghost btn--icon" id="btnZoom" title="اندازه پیش‌نمایش فاکتور" aria-label="اندازه پیش‌نمایش">
       <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3H3v6M15 3h6v6M9 21H3v-6M15 21h6v-6"/></svg>
       <span class="btn__label" id="zoomLabel">اندازه واقعی</span>
     </button></div>
     <div class="preview__stage" id="stage">
+      <div id="sheets" class="sheets">
       <article class="sheet" id="sheet">
 
         <header class="sheet__top">
@@ -292,6 +333,7 @@
           </div>
           <div class="sheet__doc">
             <div class="sheet__doctitle">فاکتور فروش</div>
+            <div class="contract-subtitle" data-contract>اقرارنامه دریافت کالا و تعهد پرداخت وجه</div>
             <dl class="sheet__meta">
               <div class="metarow"><dt>شماره</dt><dd data-out="invoice.number"></dd></div>
               <div class="metarow"><dt>تاریخ صدور</dt><dd data-out="invoice.dateText"></dd></div>
@@ -299,6 +341,7 @@
           </div>
         </header>
 
+        <h3 class="contract-heading" data-contract>۱. مشخصات طرفین</h3>
         <section class="sheet__parties">
           <div class="party">
             <span class="party__tag">خریدار</span>
@@ -315,11 +358,13 @@
               <p class="party__name" data-out="seller.name"></p>
               <p class="party__line" data-row="seller.address"><span class="lbl">آدرس:</span> <span data-out="seller.address"></span></p>
               <p class="party__line" data-row="seller.phone"><span class="lbl">تماس:</span> <span data-out="seller.phone"></span></p>
+              <p class="party__line" data-row="seller.nationalId"><span class="lbl">کد ملی / شناسه ملی:</span> <span data-out="seller.nationalId"></span></p>
               <p class="party__line" data-row="seller.regNo"><span class="lbl">شماره ثبت:</span> <span data-out="seller.regNo"></span></p>
             </div>
           </div>
         </section>
 
+        <h3 class="contract-heading" data-contract>۲. مشخصات کالای فروخته شده</h3>
         <table class="itable">
           <thead>
             <tr>
@@ -339,6 +384,10 @@
             <div class="wordsbox" id="outWordsBox">
               <span class="wordsbox__tag">مبلغ به حروف</span>
               <p class="wordsbox__text" id="outWords"></p>
+            </div>
+            <div class="paymentbox" data-contract>
+              <div>نوع پرداخت <b data-out="contract.payment"></b></div>
+              <div>تاریخ سررسید پرداخت <b class="ltr" data-out="invoice.dueText"></b></div>
             </div>
             <div class="bankbox" id="outBankBox">
               <span class="bankbox__tag">اطلاعات پرداخت</span>
@@ -363,6 +412,42 @@
 
         <div class="sheet__footline" data-out="footer.text"></div>
       </article>
+
+      <article class="sheet contract" id="contractSheet" aria-label="اقرارنامه دریافت کالا و تعهد پرداخت وجه" hidden>
+        <header class="contract__header">
+          <h2>فاکتور فروش، اقرارنامه دریافت کالا و تعهد پرداخت وجه</h2>
+          <div>شماره فاکتور <b data-out="invoice.number"></b> · تاریخ صدور <b class="ltr" data-out="invoice.dateText"></b></div>
+        </header>
+        <div class="contract__summary">
+          <div>فروشنده <b data-out="seller.name"></b></div>
+          <div>خریدار <b data-out="contract.buyer"></b></div>
+          <div>مانده بدهی خریدار <b data-out="contract.debt"></b></div>
+          <div>تاریخ سررسید پرداخت <b class="ltr" data-out="invoice.dueText"></b></div>
+        </div>
+
+        <h3>۳. شرایط و تعهدات حقوقی معامله</h3>
+        <ol class="contract__terms">
+          <li>خریدار با امضای این فاکتور، صحت معامله، خرید کالاهای مندرج در آن، دریافت مقدار قیدشده و تحویل گرفتن کالا را تأیید و اقرار می‌نماید.</li>
+          <li>خریدار صراحتاً اقرار می‌نماید که بابت خرید کالاهای موضوع این فاکتور، مبلغ مندرج در قسمت «مانده بدهی خریدار» به فروشنده بدهکار است و متعهد می‌شود کل مبلغ مذکور را حداکثر تا تاریخ سررسید درج شده در این فاکتور پرداخت نماید.</li>
+          <li>در صورت عدم پرداخت تمام یا بخشی از بدهی در موعد مقرر، خریدار متعهد است علاوه بر پرداخت اصل بدهی، خسارات قانونی قابل مطالبه، هزینه‌های دادرسی و حق‌الوکاله قانونی را پرداخت نماید. همچنین خریدار توافق و تعهد می‌نماید بابت تأخیر در پرداخت، به عنوان وجه التزام قراردادی، مبلغی معادل <strong>۲۰ درصد از مانده بدهی را به ازای هر ماه تأخیر</strong> به فروشنده پرداخت نماید. این وجه التزام از تاریخ سررسید تا زمان تسویه کامل بدهی محاسبه خواهد شد و مطالبه آن مانع از مطالبه اصل بدهی و سایر حقوق قانونی فروشنده نخواهد بود.</li>
+          <li>خریدار تأیید می‌نماید که مفاد این فاکتور را به طور کامل مطالعه کرده، از شرایط معامله و تعهدات مالی خود آگاه است و امضای وی به منزله پذیرش مفاد آن و اقرار به بدهی مندرج در فاکتور می‌باشد.</li>
+          <li>هرگونه پرداخت از سوی خریدار صرفاً به میزان مبلغی که عملاً به فروشنده پرداخت شده و قابل اثبات باشد، از بدهی وی کسر خواهد شد.</li>
+          <li>این فاکتور به همراه امضا و اثر انگشت خریدار، به عنوان سند کتبی معامله، تحویل کالا و تعهد پرداخت وجه تنظیم شده و برای طرفین و مراجع قانونی قابل استناد است.</li>
+        </ol>
+
+        <section class="contract__approval">
+          <h3>۴. تأیید و امضای طرفین</h3>
+          <p><strong>خریدار و اقرارکننده به بدهی</strong> — اینجانب با مطالعه کامل مفاد این فاکتور، دریافت کالا و بدهی مندرج در آن را تأیید نموده و تعهدات فوق را می‌پذیرم.</p>
+          <div class="contract__signatures">
+            <div><strong>فروشنده</strong> · نام و نام خانوادگی ................................<br>امضا و مهر</div>
+            <div><strong>خریدار</strong> · نام و نام خانوادگی ................................<br>امضا <span>اثر انگشت</span></div>
+            <div><strong>شاهد اول</strong> · نام و نام خانوادگی و امضا</div>
+            <div><strong>شاهد دوم</strong> · نام و نام خانوادگی و امضا</div>
+          </div>
+          <p class="contract__copies"><strong>توضیح</strong> — این فاکتور در دو نسخه متحدالمتن تنظیم شده و یک نسخه به فروشنده و یک نسخه به خریدار تحویل گردیده است.</p>
+        </section>
+      </article>
+      </div>
     </div>
   </div>
 </main>
@@ -452,10 +537,10 @@
 
 <script src="assets/js/jalali.js"></script>
 <script src="assets/js/persian.js"></script>
-<script src="assets/js/quick-entry.js?v=7.3.0"></script>
-<script src="assets/js/app.js?v=7.3.0"></script>
-<script src="assets/js/export.js?v=7.3.0"></script>
-<script src="assets/js/pwa.js?v=7.3.0"></script>
-<script src="assets/js/ui.js?v=7.3.0"></script>
+<script src="assets/js/quick-entry.js?v=7.4.0"></script>
+<script src="assets/js/app.js?v=7.4.0"></script>
+<script src="assets/js/export.js?v=7.4.0"></script>
+<script src="assets/js/pwa.js?v=7.4.0"></script>
+<script src="assets/js/ui.js?v=7.4.0"></script>
 </body>
 </html>
