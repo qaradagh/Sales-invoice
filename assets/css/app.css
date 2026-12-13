@@ -509,7 +509,6 @@ html[data-theme="dark"] .preview { background: #0d1510; border-color: var(--line
 .contract__signatures { margin: 3mm 0; gap: 2mm; font-size: 9pt; }
 .contract__signatures div { border: 1px solid #c6d6c9; border-radius: 2mm; padding: 2mm 3mm; min-height: 20mm; }
 .contract__signatures div:nth-child(-n+2) { min-height: 30mm; }
-.contract__signatures span { float: left; width: 24mm; text-align: center; border-right: 1px dashed #c6d6c9; height: 18mm; }
 .contract__copies { color: #4a5852; font-size: 8.5pt; }
 
 /* پیام نسخه جدید خارج از برگه چاپ قرار دارد. */
