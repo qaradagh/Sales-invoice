@@ -60,3 +60,13 @@ test('existing drafts, archives, contacts, preferences, and installed app identi
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8'));
   assert.equal(new URL(manifest.id, scope).href, scope + 'shilan-sales-invoice');
 });
+
+test('invoice exports keep the buyer signature and fingerprint together and omit editor credits', () => {
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const sheets = Array.from(html.matchAll(/<article class="sheet[^"]*"[^>]*>([\s\S]*?)<\/article>/g), m => m[1]);
+  assert.equal(sheets.length, 2);
+  assert.doesNotMatch(sheets.join(''), /panel__credit|t\.me\//);
+  const signatures = sheets[1].match(/class="contract__signatures">([\s\S]*?)<\/section>/)?.[1];
+  assert.match(signatures, /<strong>فروشنده<\/strong>[^<]*<br\s*\/?>امضا و مهر/);
+  assert.match(signatures, /<strong>خریدار<\/strong>[^<]*<br\s*\/?>امضا و اثر انگشت/);
+});
