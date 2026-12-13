@@ -22,14 +22,19 @@
       if (next !== undefined) { event.preventDefault(); activate(tabs[next], true); }
     });
   });
+  var editorScroll = 0;
   document.querySelectorAll('[data-view]').forEach(function (button) {
     if (button.tagName !== 'BUTTON') return;
     button.addEventListener('click', function () {
+      if (document.body.dataset.view === button.dataset.view) return;
+      var preview = button.dataset.view === 'preview';
+      if (preview) editorScroll = window.scrollY;
       document.body.dataset.view = button.dataset.view;
       document.querySelectorAll('button[data-view]').forEach(function (item) {
         item.setAttribute('aria-pressed', String(item === button));
       });
       window.dispatchEvent(new Event('resize'));
+      window.scrollTo(0, preview ? 0 : editorScroll);
     });
   });
   var menus = Array.from(document.querySelectorAll('.action-menu'));

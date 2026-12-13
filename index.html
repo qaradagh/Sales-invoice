@@ -17,7 +17,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <link rel="preload" href="assets/fonts/Vazirmatn-Regular.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="assets/fonts/Vazirmatn-Bold.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="assets/css/app.css?v=7.4.0" />
+  <link rel="stylesheet" href="assets/css/app.css?v=7.5.0" />
 </head>
 <body data-view="edit">
 
@@ -52,15 +52,23 @@
         </button>
         <div class="card__body" id="quick-entry-body">
           <label class="field" for="quickEntryText">
-            <span class="field__label">نام خریدار، تاریخ، وزن و قیمت را بنویسید</span>
-            <textarea rows="3" id="quickEntryText" aria-describedby="quickEntryExample quickEntryLoadingExample quickEntryHint quickEntryScope" placeholder="متن فاکتور را اینجا وارد کنید"></textarea>
+            <span class="field__label">نام خریدار، تاریخ، وزن و قیمت</span>
+            <textarea rows="2" id="quickEntryText" placeholder="جمله را اینجا بنویسید یا بچسبانید"></textarea>
           </label>
-          <p class="quick-entry__example" id="quickEntryExample">نمونه: «اسدبهار ۹ مهر ۲ تن و ۶۹۰ و کیلویی ۲۱۰۰۰»</p>
-          <p class="quick-entry__example" id="quickEntryLoadingExample">نمونه با تاریخ بارگیری: «اسدبهار ۱۱ مهر بارگیری ۹ مهر ۲ تن و ۶۹۰ و کیلویی ۲۱۰۰۰»</p>
-          <p class="field__hint quick-entry__hint" id="quickEntryHint">تاریخ بدون عنوان، تاریخ صدور است. برای تاریخ بارگیری، «بارگیری» را پیش از تاریخ بنویسید. اگر سال یا واحد پول ننویسید، سال تاریخ صدور و واحد پول انتخاب‌شده استفاده می‌شود.</p>
-          <p class="field__hint quick-entry__hint" id="quickEntryScope">وزن و قیمت در ردیف اول وارد می‌شود؛ بخش‌های ذکرنشده تغییر نمی‌کند.</p>
-          <button type="button" class="btn btn--primary" id="btnQuickEntry">وارد کردن اطلاعات</button>
+          <div class="quick-entry__actions">
+            <button type="button" class="btn btn--primary" id="btnQuickEntry" aria-keyshortcuts="Control+Enter Meta+Enter">وارد کردن اطلاعات</button>
+            <button type="button" class="btn" id="btnQuickExamples" aria-expanded="false" aria-controls="quickExamples">
+              <span>نمایش نمونه‌ها</span>
+              <svg class="menu-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+            </button>
+          </div>
           <p class="quick-entry__status" id="quickEntryStatus" role="status" aria-live="polite"></p>
+          <div class="quick-entry__examples" id="quickExamples" hidden>
+            <p><strong>با تاریخ صدور</strong><span>اسدبهار ۹ مهر ۲ تن و ۶۹۰ و کیلویی ۲۱۰۰۰</span></p>
+            <p><strong>با تاریخ صدور و بارگیری</strong><span>اسدبهار ۱۱ مهر بارگیری ۹ مهر ۲ تن و ۶۹۰ و کیلویی ۲۱۰۰۰</span></p>
+            <p>تاریخ بدون عنوان برای صدور است. برای تاریخ بارگیری، قبل از تاریخ «بارگیری» بنویسید. اگر سال و واحد پول را ننویسید، برنامه از سال صدور و واحد پول فاکتور استفاده می‌کند.</p>
+            <p>وزن و قیمت در ردیف اول ثبت می‌شوند. نیازی به نوشتن همه موارد نیست.</p>
+          </div>
         </div>
       </section>
 
@@ -93,14 +101,16 @@
             </div>
           </div>
           <div class="field">
-            <span class="field__label">تاریخ بارگیری (شمسی، اختیاری)</span>
+            <div class="date-heading">
+              <span class="field__label">تاریخ بارگیری (اختیاری)</span>
+              <button type="button" class="date-clear" id="btnClearLoadingDate" aria-label="پاک کردن تاریخ بارگیری" hidden>پاک کردن</button>
+            </div>
             <div class="date-row" id="loadingDateRow">
               <input type="text" inputmode="numeric" data-path="invoice.loadingDate.y" class="date-input" aria-label="سال بارگیری" placeholder="سال" />
               <select data-path="invoice.loadingDate.m" id="loadingMonthSelect" aria-label="ماه بارگیری"><option value="">ماه</option></select>
               <input type="text" inputmode="numeric" data-path="invoice.loadingDate.d" class="date-input" aria-label="روز بارگیری" placeholder="روز" />
               <button type="button" class="btn btn--mini" id="btnLoadingToday">امروز</button>
             </div>
-            <button type="button" class="btn btn--ghost btn--mini date-clear" id="btnClearLoadingDate" aria-label="پاک کردن تاریخ بارگیری">پاک کردن</button>
           </div>
         </div>
       </section>
@@ -126,7 +136,7 @@
             <input type="text" inputmode="tel" data-path="buyer.phone" placeholder="۰۹۱۲ ۰۰۰ ۰۰۰۰" />
           </label>
           <div class="field">
-            <span class="field__label">کد اقتصادی / کد ملی / شناسه ملی</span>
+            <span class="field__label">شناسه خریدار</span>
             <div class="split">
               <input type="text" inputmode="numeric" data-path="buyer.nationalId" placeholder="اختیاری" aria-label="شماره کد" />
               <select data-path="buyer.idType" class="split__unit" aria-label="نوع کد">
@@ -135,7 +145,6 @@
                 <option value="legal">شناسه ملی</option>
               </select>
             </div>
-            <span class="field__hint">نوع کد را انتخاب کنید تا در فاکتور با همان عنوان چاپ شود</span>
           </div>
         </div>
       </section>
@@ -162,12 +171,14 @@
               </select>
             </label>
             <div class="field">
-              <span class="field__label">تاریخ سررسید پرداخت (شمسی)</span>
+              <div class="date-heading">
+                <span class="field__label">تاریخ سررسید پرداخت (شمسی)</span>
+                <button type="button" class="date-clear" id="btnClearDue" aria-label="پاک کردن تاریخ سررسید" hidden>پاک کردن</button>
+              </div>
               <div class="date-row" id="dueDateRow">
                 <input type="text" inputmode="numeric" data-path="invoice.dueDate.y" class="date-input" aria-label="سال سررسید" placeholder="سال" />
                 <select data-path="invoice.dueDate.m" id="dueMonthSelect" aria-label="ماه سررسید"><option value="">ماه</option></select>
                 <input type="text" inputmode="numeric" data-path="invoice.dueDate.d" class="date-input" aria-label="روز سررسید" placeholder="روز" />
-                <button type="button" class="btn btn--mini" id="btnClearDue">پاک کردن</button>
               </div>
               <span class="field__hint" id="dueHint">برای تکمیل دستی، تاریخ را خالی بگذارید.</span>
             </div>
@@ -310,7 +321,13 @@
 
       <div class="editor-total"><span>مبلغ قابل پرداخت</span><strong id="editorPayable">۰ ریال</strong></div><p class="panel__note" id="saveStatus" role="status">ذخیره خودکار روی این دستگاه</p>
       <p class="panel__note" id="appVersion"></p>
-      <p class="panel__credit" dir="ltr">Designed by Masiha with <span role="img" aria-label="love">❤️</span></p>
+      <p class="panel__credit" dir="ltr">
+        <span>Designed by Masiha with <span role="img" aria-label="love">❤️</span></span>
+        <a href="https://t.me/Masiha_FX" target="_blank" rel="noopener noreferrer" aria-label="تلگرام مسیحا @Masiha_FX">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 3 10.5l7 2.5L18 6l-6.5 8.5 6.5 5Z"/></svg>
+          @Masiha_FX
+        </a>
+      </p>
     </div>
   </aside>
 
@@ -537,10 +554,10 @@
 
 <script src="assets/js/jalali.js"></script>
 <script src="assets/js/persian.js"></script>
-<script src="assets/js/quick-entry.js?v=7.4.0"></script>
-<script src="assets/js/app.js?v=7.4.0"></script>
-<script src="assets/js/export.js?v=7.4.0"></script>
-<script src="assets/js/pwa.js?v=7.4.0"></script>
-<script src="assets/js/ui.js?v=7.4.0"></script>
+<script src="assets/js/quick-entry.js?v=7.5.0"></script>
+<script src="assets/js/app.js?v=7.5.0"></script>
+<script src="assets/js/export.js?v=7.5.0"></script>
+<script src="assets/js/pwa.js?v=7.5.0"></script>
+<script src="assets/js/ui.js?v=7.5.0"></script>
 </body>
 </html>

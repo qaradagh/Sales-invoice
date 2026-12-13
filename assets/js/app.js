@@ -257,6 +257,7 @@
     if (!enabled) return;
 
     var due = dateText(state.invoice.dueDate, '#dueDateRow', true);
+    $('#btnClearDue').hidden = !due;
     $('#dueHint').textContent = due === '—'
       ? 'تاریخ سررسید ناقص یا نامعتبر است. تاریخ را اصلاح یا پاک کنید.'
       : 'برای تکمیل دستی، تاریخ را خالی بگذارید.';
@@ -289,6 +290,7 @@
     setOut('invoice.dateText', dateText(state.invoice.date, '.date-row', false));
     var loadingDateText = dateText(state.invoice.loadingDate, '#loadingDateRow', true);
     var hasLoadingDate = !!loadingDateText;
+    $('#btnClearLoadingDate').hidden = !hasLoadingDate;
     $('#loadingDateHeading').hidden = !hasLoadingDate;
     $('.itable').classList.toggle('has-loading-date', hasLoadingDate);
     var loadingDateCell = hasLoadingDate
@@ -659,12 +661,43 @@
     save();
   });
 
+  var quickEntryText = $('#quickEntryText');
   var quickEntryButton = $('#btnQuickEntry');
+  var examplesButton = $('#btnQuickExamples');
+  var examples = $('#quickExamples');
+
+  function showExamples(open) {
+    examples.hidden = !open;
+    examplesButton.setAttribute('aria-expanded', String(open));
+    $('span', examplesButton).textContent = open ? 'بستن نمونه‌ها' : 'نمایش نمونه‌ها';
+  }
+
+  function clearQuickStatus() {
+    var status = $('#quickEntryStatus');
+    status.textContent = '';
+    delete status.dataset.state;
+  }
+
+  function resetQuickEntry() {
+    quickEntryText.value = '';
+    clearQuickStatus();
+    showExamples(false);
+  }
+
+  examplesButton.addEventListener('click', function () { showExamples(examples.hidden); });
+  quickEntryText.addEventListener('input', clearQuickStatus);
+  quickEntryText.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.isComposing) {
+      e.preventDefault();
+      if (!e.repeat) quickEntryButton.click();
+    }
+  });
+
   if (quickEntryButton) quickEntryButton.addEventListener('click', function () {
     var status = $('#quickEntryStatus');
     var year = Fa.parseNum(state.invoice.date.y);
     if (!Number.isInteger(year) || year < 1200 || year > 1700) year = Jalali.toJalaali(new Date()).jy;
-    var result = QuickEntry.parse($('#quickEntryText').value, { year: year });
+    var result = QuickEntry.parse(quickEntryText.value, { year: year });
     if (result.errors.length) {
       status.textContent = result.errors.join(' ');
       status.dataset.state = 'error';
@@ -698,6 +731,7 @@
     }
     renderAll();
     save();
+    showExamples(false);
     status.dataset.state = 'success';
     status.textContent = changed.join('، ') + ' وارد شد. ' + (result.warnings || []).join(' ');
   });
@@ -729,6 +763,7 @@
     reader.onload = function () {
       try {
         state = restoreState(JSON.parse(reader.result));
+        resetQuickEntry();
         renderAll();
         save();
       } catch (err) {
@@ -746,6 +781,7 @@
     var options = state.options;
     var number = Fa.parseNum(state.invoice.number);
     state = defaultState();
+    resetQuickEntry();
     state.seller = seller;
     state.footer = footer;
     state.options = options;
@@ -920,6 +956,7 @@
           if (!entry) { alert('این فاکتور پیدا نشد.'); return; }
           if (!confirm('فاکتور فعلی جایگزین می‌شود. اگر فاکتور فعلی را آرشیو نکرده‌اید، اطلاعاتش از دست می‌رود. ادامه می‌دهید؟')) return;
           state = restoreState(JSON.parse(JSON.stringify(entry.state)));
+          resetQuickEntry();
           renderAll();
           save();
           closeArchiveModal();
