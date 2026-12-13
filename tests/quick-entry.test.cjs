@@ -16,6 +16,25 @@ function valid(text, options) {
   return result;
 }
 
+test('quick entry starts collapsed and the displayed examples parse as advertised', () => {
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const button = html.match(/<button[^>]*id="btnQuickExamples"[^>]*>/)?.[0];
+  assert.match(button, /aria-expanded="false"/);
+  assert.match(button, /aria-controls="quickExamples"/);
+  const panel = html.match(/<div[^>]*id="quickExamples"[^>]*\bhidden\b[^>]*>([\s\S]*?)<\/div>/);
+  assert.ok(panel, 'Expected quick entry examples to start hidden');
+  const examples = Array.from(panel[1].matchAll(/<span>([^<]+)<\/span>/g), m => valid(m[1]));
+  assert.equal(examples.length, 2);
+  assert.equal(examples[0].issueDate.d, 9);
+  assert.equal(examples[0].loadingDate, undefined);
+  assert.equal(examples[1].issueDate.d, 11);
+  assert.equal(examples[1].loadingDate.d, 9);
+  for (const example of examples) {
+    assert.equal(example.weightKg, 2690);
+    assert.equal(example.price, 21000);
+  }
+});
+
 test('the exact unpunctuated Persian example uses the date as issue date', () => {
   const result = valid('اسدبهار ۹ مهر ۲ تن و ۶۹۰ و کیلویی ۲۱۰۰۰');
   assert.equal(result.buyerName, 'اسدبهار');
